@@ -1,5 +1,5 @@
 // Service worker: guarda todo en caché para que la app abra sin internet.
-const VERSION = "mc-v2-1";
+const VERSION = "mc-v2-2";
 const CACHE = "montecarlo-" + VERSION;
 const BASE = self.registration.scope;
 

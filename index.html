@@ -33,38 +33,45 @@
   <script type="module">
     const msg = document.getElementById("msg");
     const estado = document.getElementById("estado");
+    const t0 = Date.now();
+    const PDF_PAQUETES = ["matplotlib", "reportlab==4.5.1", "pillow"];
+
+    const reloj = setInterval(() => {
+      const s = Math.round((Date.now() - t0) / 1000);
+      if (document.getElementById("splash")) msg.textContent = `Cargando el motor de cálculo… ${s} s. La primera vez tarda varios minutos (necesita internet); después abre rápido y sin conexión.`;
+    }, 1000);
+
+    function mostrar(texto, ocultarEn) {
+      estado.style.display = "block"; estado.textContent = texto;
+      if (ocultarEn) setTimeout(() => (estado.style.display = "none"), ocultarEn);
+    }
 
     async function activarSW() {
-      if (!("serviceWorker" in navigator)) return;
+      if (!("serviceWorker" in navigator)) return null;
       await navigator.serviceWorker.register("./sw.js");
-      await navigator.serviceWorker.ready;
+      const reg = await navigator.serviceWorker.ready;
       if (!navigator.serviceWorker.controller) {
-        // Esperamos a que el SW controle la página para que todo lo que se descargue quede en caché.
         await new Promise((r) => { navigator.serviceWorker.addEventListener("controllerchange", r, { once: true }); setTimeout(r, 4000); });
       }
       navigator.serviceWorker.addEventListener("message", (e) => {
         if (e.data?.type !== "warm-progress") return;
-        estado.style.display = "block";
-        if (e.data.fin) {
-          estado.textContent = "✓ Listo para usar sin internet";
-          setTimeout(() => (estado.style.display = "none"), 6000);
-        } else {
-          estado.textContent = `Preparando modo sin internet… ${Math.round((100 * e.data.hechos) / e.data.total)} %`;
-        }
+        if (e.data.fin) mostrar("✓ Listo para usar sin internet", 8000);
+        else mostrar(`Guardando para uso sin internet… ${Math.round((100 * e.data.hechos) / e.data.total)} %`);
       });
-      navigator.serviceWorker.controller?.postMessage({ type: "warm" });
+      return reg;
     }
 
     try {
-      await activarSW();
+      const reg = await activarSW();
       const { mount } = await import("./stlite/stlite.js");
       const lista = await (await fetch("./app/files.json")).json();
       const files = Object.fromEntries(lista.map((f) => [f, { url: `./app/${f}` }]));
-      mount(
+      const ctl = mount(
         {
           entrypoint: "app.py",
           files,
-          requirements: ["numpy", "pandas", "scipy", "plotly", "openpyxl", "reportlab==4.5.1", "matplotlib", "pillow"],
+          // Solo lo esencial para arrancar. El PDF (matplotlib/reportlab) se instala después, en segundo plano.
+          requirements: ["numpy", "pandas", "scipy", "plotly", "openpyxl"],
           streamlitConfig: {
             "theme.base": "dark",
             "theme.primaryColor": "#3987e5",
@@ -75,15 +82,29 @@
         },
         document.getElementById("app")
       );
-      // Quitamos la pantalla de carga cuando Streamlit ya pintó algo.
+
+      let segundoPlano = false;
+      async function tareasEnSegundoPlano() {
+        if (segundoPlano) return; segundoPlano = true;
+        try {
+          mostrar("Preparando módulo de PDF…");
+          await ctl.install(PDF_PAQUETES);
+        } catch (err) { console.warn("PDF no disponible aún:", err); }
+        mostrar("Guardando para uso sin internet… 0 %");
+        reg?.active?.postMessage({ type: "warm" });
+      }
+
+      const quitarSplash = () => {
+        document.getElementById("splash")?.remove(); clearInterval(reloj);
+        setTimeout(tareasEnSegundoPlano, 3000);
+      };
       const obs = new MutationObserver(() => {
-        if (document.querySelector("[data-testid='stApp'] h1, [data-testid='stAppViewContainer'] h1")) {
-          document.getElementById("splash").remove(); obs.disconnect();
-        }
+        if (document.querySelector("#app h1, #app [data-testid='stSidebar'], #app [data-testid='stMain']")) { obs.disconnect(); quitarSplash(); }
       });
       obs.observe(document.getElementById("app"), { childList: true, subtree: true });
-      setTimeout(() => { msg.textContent = "Sigue cargando… la primera vez es lenta (descarga de Python y librerías). No cierres esta pantalla."; }, 45000);
+      setTimeout(() => { obs.disconnect(); quitarSplash(); }, 600000); // seguro: a los 10 min se retira la pantalla de carga
     } catch (err) {
+      clearInterval(reloj);
       msg.textContent = "No se pudo iniciar. Si es la primera vez, conéctate a internet y recarga. Detalle: " + err;
       document.querySelector(".spin")?.remove();
     }

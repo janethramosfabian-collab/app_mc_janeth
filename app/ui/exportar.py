@@ -8,7 +8,6 @@ import streamlit as st
 
 from core.analisis import veredicto
 from core.exportar import excel_bytes
-from core.informe_pdf import pdf_bytes
 from .resultados import aviso_desactualizado, contexto
 
 
@@ -44,12 +43,17 @@ def render_exportar(entradas: dict[str, pd.DataFrame]) -> None:
     clave = hashlib.md5((sim["firma"] + repr(ctx["modo"]) + repr(ctx["valor"]) +
                          repr({k: (v if not isinstance(v, bytes) else hashlib.md5(v).hexdigest()) for k, v in meta.items()})).encode()).hexdigest()
     if st.button("Generar informe PDF", type="primary", key="gen_pdf"):
-        with st.spinner("Generando PDF (gráficos y análisis)…"):
-            ver = veredicto(ctx["tabla"], ctx["modo"], ctx["valor"], ctx["certeza_pond"], s.n_iter)
-            data = pdf_bytes(entradas=ctx["entradas"], supuestos=s, res=res, tot=ctx["tot"], det_u=ctx["det_u"],
-                             tabla=ctx["tabla"], modo=ctx["modo"], valor=ctx["valor"], umbrales=ctx["umbrales"], ver=ver,
-                             huella=sim["firma"], meta=meta)
-            st.session_state["pdf"] = (clave, data)
+        try:
+            from core.informe_pdf import pdf_bytes
+        except ImportError:
+            st.warning("El módulo de PDF se está preparando en segundo plano (solo la primera vez). Espera unos segundos y vuelve a pulsar.")
+        else:
+            with st.spinner("Generando PDF (gráficos y análisis)…"):
+                ver = veredicto(ctx["tabla"], ctx["modo"], ctx["valor"], ctx["certeza_pond"], s.n_iter)
+                data = pdf_bytes(entradas=ctx["entradas"], supuestos=s, res=res, tot=ctx["tot"], det_u=ctx["det_u"],
+                                 tabla=ctx["tabla"], modo=ctx["modo"], valor=ctx["valor"], umbrales=ctx["umbrales"], ver=ver,
+                                 huella=sim["firma"], meta=meta)
+                st.session_state["pdf"] = (clave, data)
     paquete = st.session_state.get("pdf")
     if paquete and paquete[0] == clave:
         st.download_button("⬇️ Descargar informe PDF", paquete[1], file_name="informe_montecarlo.pdf", mime="application/pdf",

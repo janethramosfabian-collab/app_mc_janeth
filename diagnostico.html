@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico Montecarlo</title>
+<link rel="stylesheet" href="stlite/stlite.css">
+<style>
+ body{margin:0;padding:14px;background:#1a1a19;color:#f0efec;font:15px/1.45 system-ui,sans-serif}
+ h1{font-size:1.15rem;margin:0 0 6px} button{font-size:15px;padding:10px 12px;margin:4px 4px 4px 0;border-radius:8px;border:0;background:#3987e5;color:#fff}
+ button.g{background:#444} pre{white-space:pre-wrap;background:#252523;padding:10px;border-radius:8px;font-size:12.5px;max-height:46vh;overflow:auto}
+ #app{display:none} small{color:#b9b8b3}
+</style></head><body>
+<h1>Diagnóstico de arranque</h1>
+<small>Pulsa los pasos EN ORDEN. Si el navegador se cierra ("Oh no"), vuelve a abrir esta página: el registro de abajo muestra la última etapa alcanzada.</small>
+<h3>Registro de la sesión anterior</h3><pre id="prev"></pre>
+<h3>Equipo</h3><pre id="info"></pre>
+<div>
+ <button onclick="paso(1)">1 · Python básico</button>
+ <button onclick="paso(2)">2 · + numpy/pandas</button>
+ <button onclick="paso(3)">3 · + scipy</button>
+ <button onclick="paso(4)">4 · + plotly/openpyxl</button>
+ <button onclick="paso(5)">5 · App completa</button>
+ <button class="g" onclick="localStorage.removeItem('mc_diag');location.search='';">Borrar registro</button>
+</div>
+<h3>Registro actual</h3><pre id="log"></pre>
+<div id="app"></div>
+<script type="module">
+const K="mc_diag", $=id=>document.getElementById(id);
+const leer=()=>JSON.parse(localStorage.getItem(K)||"[]");
+function anota(t){const l=leer();l.push(new Date().toLocaleTimeString()+"  "+t);localStorage.setItem(K,JSON.stringify(l));$("log").textContent=l.join("\n");}
+$("prev").textContent=leer().join("\n")||"(vacío: no hay sesión anterior)";
+localStorage.removeItem(K); $("log").textContent="";
+const n=navigator, c=n.connection||{};
+$("info").textContent=[`Navegador: ${n.userAgent}`,`RAM aprox. (GB): ${n.deviceMemory??"?"}`,`Núcleos: ${n.hardwareConcurrency}`,`Red: ${c.effectiveType??"?"}, ${c.downlink??"?"} Mbps`,`Service worker activo: ${!!n.serviceWorker?.controller}`].join("\n");
+navigator.storage?.estimate?.().then(e=>{$("info").textContent+=`\nAlmacenamiento: usado ${(e.usage/1e6)|0} MB de ${(e.quota/1e6)|0} MB`});
+const REQ={1:[],2:["numpy","pandas"],3:["numpy","pandas","scipy"],4:["numpy","pandas","scipy","plotly","openpyxl"],5:["numpy","pandas","scipy","plotly","openpyxl"]};
+window.paso=async(p)=>{
+  localStorage.removeItem(K); anota(`PASO ${p} iniciado`);
+  const t0=performance.now(); const seg=()=>((performance.now()-t0)/1000).toFixed(0)+" s";
+  const iv=setInterval(()=>anota(`  … sigue vivo (${seg()})`),10000);
+  try{
+    anota("cargando stlite"); const {mount}=await import("./stlite/stlite.js");
+    let files, entry="diag.py";
+    if(p===5){files=await (await fetch("./app/bundle.json")).json();entry="app.py";}
+    else files={"diag.py":`import streamlit as st\n${p>=2?"import numpy, pandas\n":""}${p>=3?"from scipy import stats\n":""}${p>=4?"import plotly.graph_objects as go, openpyxl\n":""}st.title("PASO ${p} OK")`};
+    anota(`montando (paquetes: ${REQ[p].join(", ")||"ninguno"})`);
+    $("app").style.display="block";
+    mount({entrypoint:entry,files,requirements:REQ[p]},$("app"));
+    const o=new MutationObserver(()=>{const h=document.querySelector("#app h1");if(h){o.disconnect();clearInterval(iv);anota(`✔ PASO ${p} FUNCIONA en ${seg()}`);}});
+    o.observe($("app"),{childList:true,subtree:true});
+  }catch(e){clearInterval(iv);anota("ERROR: "+e);}
+};
+</script></body></html>

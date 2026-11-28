@@ -16,4 +16,4 @@ Una vez instalada, abre en Android **sin internet**.
 4. Prueba: activa modo avión y abre el ícono "Montecarlo".
 
 ## Si cambias el código
-Copia los archivos nuevos a `app/`, ejecuta `python generar_listas.py`, cambia `VERSION` en `sw.js` (ej. `mc-v2-5`) y vuelve a subir.
+Copia los archivos nuevos a `app/`, ejecuta `python generar_listas.py`, cambia `VERSION` en `sw.js` (ej. `mc-v2-6`) y vuelve a subir.

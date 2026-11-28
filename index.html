@@ -6,6 +6,9 @@
   <title>Montecarlo Minero</title>
   <meta name="theme-color" content="#1a1a19">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://pypi.org" crossorigin>
+  <link rel="preconnect" href="https://files.pythonhosted.org" crossorigin>
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="stlite/stlite.css">
@@ -71,7 +74,7 @@
         {
           entrypoint: "app.py",
           files,
-          // Solo lo esencial para arrancar. El PDF (matplotlib/reportlab) se instala después, en segundo plano.
+          // Solo lo esencial para arrancar. El PDF (matplotlib/reportlab) se instala al abrir la pestaña Informe.
           requirements: ["numpy", "pandas", "scipy", "plotly", "openpyxl"],
           streamlitConfig: {
             "theme.base": "dark",
@@ -84,26 +87,43 @@
         document.getElementById("app")
       );
 
-      let segundoPlano = false;
-      async function tareasEnSegundoPlano() {
-        if (segundoPlano) return; segundoPlano = true;
-        try {
-          mostrar("Preparando módulo de PDF…");
-          await ctl.install(PDF_PAQUETES);
-        } catch (err) { console.warn("PDF no disponible aún:", err); }
-        mostrar("Guardando para uso sin internet… 0 %");
-        reg?.active?.postMessage({ type: "warm" });
+      // --- Tareas pesadas SOLO cuando la app está en reposo (así no compiten con la carga) ---
+      const enReposo = () => document.querySelector("[data-test-script-state]")?.getAttribute("data-test-script-state") === "notRunning";
+      function esperarReposo(extraMs) {
+        return new Promise((resolve) => {
+          const inicio = Date.now(); let estable = 0;
+          const iv = setInterval(() => {
+            const sinAtributo = !document.querySelector("[data-test-script-state]");
+            estable = enReposo() || (sinAtributo && Date.now() - inicio > 90000) ? estable + 1 : 0;
+            if (estable >= 3) { clearInterval(iv); setTimeout(resolve, extraMs); }
+          }, 1500);
+        });
       }
 
+      // Módulo PDF (matplotlib + reportlab): se instala al abrir la pestaña "Informe y exportar", no antes.
+      let pdfEstado = "no";
+      async function instalarPdf() {
+        if (pdfEstado !== "no") return; pdfEstado = "instalando";
+        mostrar("Preparando módulo de PDF… (solo la 1.ª vez, necesita internet)");
+        try { await ctl.install(PDF_PAQUETES); pdfEstado = "listo"; mostrar("✓ Módulo de PDF listo", 6000); }
+        catch (err) { pdfEstado = "no"; console.warn(err); mostrar("No se pudo preparar el PDF (¿sin internet?). Vuelve a abrir la pestaña para reintentar.", 9000); }
+      }
+      document.addEventListener("click", (e) => {
+        const tab = e.target.closest?.('[role="tab"]');
+        if (tab && /Informe/i.test(tab.textContent)) esperarReposo(1000).then(instalarPdf);
+      });
+
+      // Guardado para uso sin internet: también solo en reposo.
+      let guardando = false;
       const quitarSplash = () => {
         document.getElementById("splash")?.remove(); clearInterval(reloj);
-        setTimeout(tareasEnSegundoPlano, 3000);
+        if (!guardando) { guardando = true; esperarReposo(5000).then(() => reg?.active?.postMessage({ type: "warm" })); }
       };
       const obs = new MutationObserver(() => {
         if (document.querySelector("#app h1, #app [data-testid='stSidebar'], #app [data-testid='stMain']")) { obs.disconnect(); quitarSplash(); }
       });
       obs.observe(document.getElementById("app"), { childList: true, subtree: true });
-      setTimeout(() => { obs.disconnect(); quitarSplash(); }, 600000); // seguro: a los 10 min se retira la pantalla de carga
+      setTimeout(() => { obs.disconnect(); quitarSplash(); }, 600000);
     } catch (err) {
       clearInterval(reloj);
       msg.textContent = "No se pudo iniciar. Si es la primera vez, conéctate a internet y recarga. Detalle: " + err;

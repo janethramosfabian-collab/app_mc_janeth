@@ -46,7 +46,7 @@ def render_exportar(entradas: dict[str, pd.DataFrame]) -> None:
         try:
             from core.informe_pdf import pdf_bytes
         except ImportError:
-            st.warning("El módulo de PDF se está preparando en segundo plano (solo la primera vez). Espera unos segundos y vuelve a pulsar.")
+            st.warning("El módulo de PDF se prepara al abrir esta pestaña (la primera vez necesita internet y tarda un poco). Espera a que aparezca «✓ Módulo de PDF listo» y vuelve a pulsar.")
         else:
             with st.spinner("Generando PDF (gráficos y análisis)…"):
                 ver = veredicto(ctx["tabla"], ctx["modo"], ctx["valor"], ctx["certeza_pond"], s.n_iter)

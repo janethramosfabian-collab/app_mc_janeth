@@ -1,0 +1,19 @@
+[
+ "app.py",
+ "assets/estilos.css",
+ "core/__init__.py",
+ "core/analisis.py",
+ "core/distribuciones.py",
+ "core/ejemplo.py",
+ "core/estadistica.py",
+ "core/exportar.py",
+ "core/informe_pdf.py",
+ "core/modelo.py",
+ "ui/__init__.py",
+ "ui/comparacion.py",
+ "ui/datos.py",
+ "ui/exportar.py",
+ "ui/graficos.py",
+ "ui/resultados.py",
+ "ui/teoria.py"
+]

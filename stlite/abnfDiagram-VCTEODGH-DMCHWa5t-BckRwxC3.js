@@ -1,0 +1,88 @@
+import { n as e, r as t, t as n } from "./chunk-SVP7TREG-DUKf5EfC-Bal7Aeig.js";
+import { t as r } from "./chunk-JWPE2WC7-D6JYmIVq-D3orrZ_t.js";
+import { b6 as i, c as a } from "./mermaid.core-CB3CC2wY-DOnOYvM5.js";
+import "./transform-B2AI7qp--CpY1LtOq.js";
+import { a as o, t as s } from "./cynefin-OW5HDTMX--IlWkCwH-CikONuxy.js";
+// ../react/build/abnfDiagram-VCTEODGH-DMCHWa5t.js
+var c = s().RailroadAbnf.parser.LangiumParser, l = /* @__PURE__ */ a((e) => {
+	let t = e.alternatives.map(u);
+	return t.length === 1 ? t[0] : {
+		type: "choice",
+		alternatives: t
+	};
+}, "transformAlternation"), u = /* @__PURE__ */ a((e) => {
+	let t = e.elements.map(f);
+	return t.length === 1 ? t[0] : {
+		type: "sequence",
+		elements: t
+	};
+}, "transformConcatenation"), d = /* @__PURE__ */ a((e) => {
+	if (e.includes("*")) {
+		let [t, n] = e.split("*");
+		return {
+			min: t ? parseInt(t, 10) : 0,
+			max: n ? parseInt(n, 10) : 1 / 0
+		};
+	}
+	let t = parseInt(e, 10);
+	return {
+		min: t,
+		max: t
+	};
+}, "parseRepeat"), f = /* @__PURE__ */ a((e) => {
+	let t = p(e.primary);
+	if (!e.repeat) return t;
+	let { min: n, max: r } = d(e.repeat);
+	return n === 0 && r === 1 ? {
+		type: "optional",
+		element: t
+	} : {
+		type: "repetition",
+		element: t,
+		min: n,
+		max: r
+	};
+}, "transformElement"), p = /* @__PURE__ */ a((e) => {
+	switch (e.$type) {
+		case "AbnfStringLiteral": return {
+			type: "terminal",
+			value: e.value
+		};
+		case "AbnfNumVal": return {
+			type: "terminal",
+			value: e.value
+		};
+		case "AbnfRuleName": return {
+			type: "nonterminal",
+			name: e.name
+		};
+		case "AbnfGroup": return l(e.element);
+		case "AbnfOptionalGroup": return {
+			type: "optional",
+			element: l(e.element)
+		};
+		default: throw Error(`Unsupported ABNF primary node: ${e.$type}`);
+	}
+}, "transformPrimary"), m = /* @__PURE__ */ a((e) => ({
+	name: e.name,
+	definition: l(e.definition)
+}), "transformRule"), h = /* @__PURE__ */ a((t) => {
+	r(t, e), t.title && e.setTitle(t.title), t.rules.map((t) => e.addRule(m(t)));
+}, "populateDb"), g = {
+	parser: {
+		parse: /* @__PURE__ */ a((t) => {
+			e.clear(), i.debug("[ABNF Parser] Starting Langium parse");
+			let n = c.parse(t);
+			if (n.lexerErrors.length > 0 || n.parserErrors.length > 0) throw new o(n);
+			let r = n.value;
+			i.debug("[ABNF Parser] Parsed rules:", r.rules.length), h(r), i.debug("[ABNF Parser] Parse complete");
+		}, "parse"),
+		parser: { yy: e }
+	},
+	db: e,
+	renderer: t,
+	styles: n
+};
+export { g as diagram };
+
+//# sourceMappingURL=abnfDiagram-VCTEODGH-DMCHWa5t-BckRwxC3.js.map

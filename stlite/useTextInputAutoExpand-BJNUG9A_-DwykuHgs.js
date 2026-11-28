@@ -1,0 +1,45 @@
+import { r as e } from "./rolldown-runtime-DfEuXgQw.js";
+import { Wo as t, ds as n } from "./index-X0aOpt4L-Nc-1tq2q.js";
+// ../react/build/useTextInputAutoExpand-BJNUG9A_.js
+var r = /* @__PURE__ */ e(n(), 1), i = 6.5, a = 1, o = (e) => {
+	let t = 0, { current: n } = e;
+	return n && (n.style.height = "auto", t = n.scrollHeight, n.style.height = ""), t;
+}, s = (e, t, n) => e > 0 && n.current ? Math.abs(e - t) > a : !1, c = (e, t) => {
+	if (e.current && t.current) {
+		let { offsetHeight: n } = e.current;
+		if (n === 0) return;
+		t.current.minHeight = n, t.current.maxHeight = n * i;
+	}
+}, l = (e, t, n) => e ? `${t + a}px` : n ? String(n) : "", u = (e) => e ? `${e}px` : "", d = ({ textareaRef: e, dependencies: n = [] }) => {
+	let i = t(), a = (0, r.useRef)({
+		minHeight: 0,
+		maxHeight: 0
+	}), [d, f] = (0, r.useState)(0), [p, m] = (0, r.useState)(!1), h = (0, r.useCallback)(() => {
+		a.current.minHeight === 0 && c(e, a), f(o(e));
+	}, [e, f]), g = (0, r.useCallback)(() => {
+		f(0);
+	}, [f]);
+	(0, r.useLayoutEffect)(() => {
+		e.current && c(e, a);
+	}, [e]), (0, r.useLayoutEffect)(() => {
+		let { minHeight: t } = a.current;
+		m(s(d, t, e));
+	}, [d, e]), (0, r.useLayoutEffect)(() => {
+		h();
+	}, [
+		e,
+		h,
+		...n
+	]);
+	let { maxHeight: _ } = a.current, v = i.sizes.minElementHeight;
+	return {
+		isExtended: p,
+		height: l(p, d, v),
+		maxHeight: u(_),
+		updateScrollHeight: h,
+		clearScrollHeight: g
+	};
+};
+export { d as t };
+
+//# sourceMappingURL=useTextInputAutoExpand-BJNUG9A_-DwykuHgs.js.map

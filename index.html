@@ -64,8 +64,9 @@
     try {
       const reg = await activarSW();
       const { mount } = await import("./stlite/stlite.js");
-      const lista = await (await fetch("./app/files.json")).json();
-      const files = Object.fromEntries(lista.map((f) => [f, { url: `./app/${f}` }]));
+      const respuesta = await fetch("./app/bundle.json", { cache: "no-cache" });
+      if (!respuesta.ok) throw new Error("no se encontró app/bundle.json (HTTP " + respuesta.status + ")");
+      const files = await respuesta.json(); // { "app.py": "<código>", "core/__init__.py": "...", ... }
       const ctl = mount(
         {
           entrypoint: "app.py",

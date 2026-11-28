@@ -1,5 +1,5 @@
 // Service worker: guarda todo en caché para que la app abra sin internet.
-const VERSION = "mc-v2-3";
+const VERSION = "mc-v2-4";
 const CACHE = "montecarlo-" + VERSION;
 const BASE = self.registration.scope;
 
@@ -58,7 +58,7 @@ self.addEventListener("message", (e) => {
         const ruta = cola.shift();
         const u = new URL(ruta, BASE).href;
         try {
-          if (!(await cache.match(u))) await cache.put(u, await fetch(u));
+          if (!(await cache.match(u))) { const r = await fetch(u); if (r.ok) await cache.put(u, r); }
         } catch (_) {}
         hechos++;
         if (hechos % 20 === 0) await avisar(false);
